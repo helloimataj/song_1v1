@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Song 1v1</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <a class="logo" href="#/">Song <span>1v1</span></a>
+    <nav>
+      <a href="#/" data-view="vote">Vote</a>
+      <a href="#/rankings" data-view="rankings">Rankings</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="vote-view" class="view">
+      <h1>Which song is better?</h1>
+      <p class="hint">Click a song, or use <kbd>←</kbd> / <kbd>→</kbd>. Press <kbd>S</kbd> to skip.</p>
+
+      <div class="arena">
+        <button class="card" data-side="0" disabled>
+          <span class="title">…</span>
+          <span class="artist"></span>
+        </button>
+        <div class="vs">VS</div>
+        <button class="card" data-side="1" disabled>
+          <span class="title">…</span>
+          <span class="artist"></span>
+        </button>
+      </div>
+
+      <button id="skip" class="link-btn">Skip this matchup</button>
+      <p id="status" aria-live="polite"></p>
+    </section>
+
+    <section id="rankings-view" class="view" hidden>
+      <h1>All-time rankings</h1>
+      <p class="hint" id="total-votes"></p>
+      <table>
+        <thead>
+          <tr>
+            <th class="num">#</th>
+            <th>Song</th>
+            <th class="num">Rating</th>
+            <th class="num">W</th>
+            <th class="num">L</th>
+            <th class="num">Win %</th>
+          </tr>
+        </thead>
+        <tbody id="rankings-body"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
