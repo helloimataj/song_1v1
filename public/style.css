@@ -194,7 +194,32 @@ kbd {
 #vote-skip, #battle-skip { margin-top: 1.5rem; }
 
 .status { min-height: 1.5em; color: var(--muted); }
-.status.error { color: var(--lose); }
+.status.error {
+  color: var(--lose);
+  font-weight: 600;
+}
+#battle-setup-status.error {
+  display: table; /* its own line, centered, as wide as the text */
+  padding: 0.6rem 1rem;
+  margin: 1rem auto 0;
+  border: 1px solid var(--lose);
+  border-radius: 10px;
+  background: rgba(255, 107, 107, 0.1);
+}
+#error-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1.25rem;
+  transform: translateX(-50%);
+  max-width: min(90vw, 560px);
+  padding: 0.8rem 1.1rem;
+  border-radius: 10px;
+  background: #3a1d22;
+  border: 1px solid var(--lose);
+  color: var(--text);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  z-index: 10;
+}
 
 button.primary, button.secondary {
   font: inherit;
@@ -287,7 +312,7 @@ h2, h3 { margin: 0; }
 }
 .chosen-art { width: 88px; height: 88px; border-radius: 10px; }
 .album-chosen .album-text { flex: 1; }
-.album-chosen .album-text strong { white-space: normal; }
+.album-chosen .album-text strong, .album-chosen .album-text span { white-space: normal; }
 
 /* ---------- Album battle: playing ---------- */
 

@@ -1,8 +1,18 @@
 export async function api(path, options) {
-  const res = await fetch(path, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options,
-  });
+  let res;
+  try {
+    res = await fetch(path, {
+      headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(60000),
+      ...options,
+    });
+  } catch (err) {
+    throw new Error(
+      err.name === 'TimeoutError'
+        ? 'The server took too long to answer. Try again.'
+        : "Can't reach the server. Is it still running in your terminal?"
+    );
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const err = new Error(data.error || `Request failed (${res.status})`);

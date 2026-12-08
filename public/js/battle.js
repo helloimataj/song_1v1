@@ -27,7 +27,8 @@ function showPane(name) {
 function albumMeta(album) {
   const bits = [album.artist];
   if (album.year) bits.push(album.year);
-  if (album.trackCount) bits.push(`${album.trackCount} tracks`);
+  if (album.songCount != null) bits.push(`${album.songCount} songs`);
+  else if (album.trackCount) bits.push(`${album.trackCount} tracks`);
   return bits.join(' · ');
 }
 
@@ -84,9 +85,17 @@ function buildPicker(slot) {
   }
 
   function choose(album) {
+    setSetupStatus('');
     picks[slot] = album;
     render();
     updateStartButton();
+    // Load the tracklist now, so starting the battle is quick.
+    api(`/api/albums/${album.collectionId}`)
+      .then(({ songCount }) => {
+        album.songCount = songCount;
+        if (picks[slot] === album) render();
+      })
+      .catch(() => {}); // the battle start will try again and report any problem
   }
 
   function render() {
@@ -128,14 +137,25 @@ function buildPicker(slot) {
 const pickers = [buildPicker(0), buildPicker(1)];
 const startButton = $('battle-start');
 
+const SAME_ALBUM = 'Pick two different albums.';
+
 function updateStartButton() {
+  if (starting) return;
   const same = picks[0] && picks[1] && picks[0].collectionId === picks[1].collectionId;
   startButton.disabled = !picks[0] || !picks[1] || same;
-  setSetupStatus(same ? 'Pick two different albums.' : '');
+  // Only manage our own message: an error from a failed start must stay visible.
+  const status = $('battle-setup-status');
+  if (same) setSetupStatus(SAME_ALBUM, true);
+  else if (status.textContent === SAME_ALBUM) setSetupStatus('');
 }
 
+let starting = false;
+
 async function startBattle(albumA, albumB) {
+  if (starting) return;
+  starting = true;
   startButton.disabled = true;
+  startButton.textContent = 'Starting battle…';
   setSetupStatus('Loading tracklists…');
   try {
     battle = await api('/api/battles', {
@@ -149,6 +169,8 @@ async function startBattle(albumA, albumB) {
     setSetupStatus(err.message, true);
     showPane('setup');
   } finally {
+    starting = false;
+    startButton.textContent = 'Start battle';
     updateStartButton();
   }
 }

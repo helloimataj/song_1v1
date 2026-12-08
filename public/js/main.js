@@ -28,5 +28,22 @@ document.addEventListener('keydown', (e) => {
   views[active]?.handleKey?.(e);
 });
 
+// If anything unexpected breaks, say so on the page instead of silently doing nothing.
+function showError(message) {
+  let toast = document.getElementById('error-toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'error-toast';
+    toast.setAttribute('role', 'alert');
+    document.body.append(toast);
+  }
+  toast.textContent = `Something went wrong: ${message}. Try reloading the page.`;
+  toast.hidden = false;
+  clearTimeout(showError.timer);
+  showError.timer = setTimeout(() => (toast.hidden = true), 10000);
+}
+window.addEventListener('error', (e) => showError(e.message || 'unknown error'));
+window.addEventListener('unhandledrejection', (e) => showError(e.reason?.message || String(e.reason)));
+
 window.addEventListener('hashchange', route);
 route();

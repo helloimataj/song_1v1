@@ -48,17 +48,20 @@ function throttledFetchJson(url) {
 const cache = new Map();
 const CACHE_TTL_MS = 30 * 60 * 1000;
 
-async function interactiveFetchJson(url) {
+// `retries`: how many times to wait and retry when iTunes says we're over its rate limit.
+async function interactiveFetchJson(url, { retries = 0 } = {}) {
   const hit = cache.get(url);
   if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.data;
   let data;
-  try {
-    data = await fetchJson(url);
-  } catch (err) {
-    if (err instanceof RateLimitedError) {
-      throw new Error('iTunes is busy right now. Try again in a minute.');
+  for (let attempt = 0; ; attempt++) {
+    try {
+      data = await fetchJson(url);
+      break;
+    } catch (err) {
+      if (!(err instanceof RateLimitedError)) throw err;
+      if (attempt >= retries) throw new Error('iTunes is busy right now. Try again in a minute.');
+      await sleep(5000 * (attempt + 1));
     }
-    throw err;
   }
   if (cache.size > 500) cache.delete(cache.keys().next().value); // drop the oldest
   cache.set(url, { at: Date.now(), data });
@@ -332,7 +335,7 @@ async function getAlbumTracks(collectionId) {
   const url =
     'https://itunes.apple.com/lookup?' +
     new URLSearchParams({ id: String(collectionId), entity: 'song', country: COUNTRY });
-  const data = await interactiveFetchJson(url);
+  const data = await interactiveFetchJson(url, { retries: 2 });
   const results = data.results || [];
   const albumRow = results.find((r) => r.wrapperType === 'collection');
   if (!albumRow) return null;

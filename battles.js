@@ -141,7 +141,24 @@ router.get('/albums/search', async (req, res) => {
   try {
     res.json({ albums: await itunes.searchAlbums(q) });
   } catch (err) {
+    console.warn(`Album search failed for "${q}": ${err.message}`);
     res.status(502).json({ error: err.message || 'Album search failed.' });
+  }
+});
+
+// GET /api/albums/:id -> the album and how many songs it has.
+// The page calls this as soon as an album is picked, so its tracklist is
+// already cached when the battle starts.
+router.get('/albums/:id', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'Bad album id.' });
+  try {
+    const result = await itunes.getAlbumTracks(id);
+    if (!result) return res.status(404).json({ error: 'Album not found.' });
+    res.json({ album: result.album, songCount: result.tracks.length });
+  } catch (err) {
+    console.warn(`Could not load album ${id}: ${err.message}`);
+    res.status(502).json({ error: err.message || 'Could not load the album.' });
   }
 });
 
@@ -158,6 +175,7 @@ router.post('/battles', async (req, res) => {
   try {
     [albumA, albumB] = await Promise.all([itunes.getAlbumTracks(a), itunes.getAlbumTracks(b)]);
   } catch (err) {
+    console.warn(`Could not start battle (${a} vs ${b}): ${err.message}`);
     return res.status(502).json({ error: err.message || 'Could not load the albums.' });
   }
   for (const album of [albumA, albumB]) {

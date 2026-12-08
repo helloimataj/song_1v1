@@ -11,7 +11,13 @@ const K_FACTOR = 32; // how much one vote can move a rating
 
 const app = express();
 app.use(express.json());
-app.use(express.static(path.join(__dirname, 'public')));
+// "no-cache" makes browsers check for a newer file each time (cheap, thanks to ETags),
+// so an updated app is never mixed with old cached JavaScript.
+app.use(
+  express.static(path.join(__dirname, 'public'), {
+    setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache'),
+  })
+);
 app.use('/api', battles.router);
 
 const stmt = {
