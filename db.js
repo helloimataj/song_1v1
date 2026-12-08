@@ -43,14 +43,42 @@ db.exec(`
   );
 `);
 
+// Columns added after the first release. ALTER TABLE keeps existing databases (and votes).
+const MIGRATIONS = {
+  album: 'TEXT',
+  artwork_url: 'TEXT',
+  preview_url: 'TEXT',
+  apple_music_url: 'TEXT',
+  itunes_track_id: 'INTEGER',
+  itunes_override: 'INTEGER', // optional "itunesId" from songs.json to force a specific track
+  // NULL = not looked up yet, 'found', 'not_found', or 'error' (retried on next start)
+  lookup_status: 'TEXT',
+  looked_up_at: 'TEXT',
+};
+const existing = new Set(db.prepare('PRAGMA table_info(songs)').all().map((c) => c.name));
+for (const [col, type] of Object.entries(MIGRATIONS)) {
+  if (!existing.has(col)) db.exec(`ALTER TABLE songs ADD COLUMN ${col} ${type}`);
+}
+
 // Insert any songs from songs.json that aren't in the database yet.
 // Safe to run on every start: existing songs keep their ratings.
+// Changing a song's "itunesId" in songs.json makes it get looked up again.
 function seed() {
   const songs = JSON.parse(fs.readFileSync(SEED_PATH, 'utf8'));
   const insert = db.prepare('INSERT OR IGNORE INTO songs (title, artist) VALUES (?, ?)');
+  const setOverride = db.prepare(`
+    UPDATE songs SET itunes_override = ?, lookup_status = NULL
+    WHERE title = ? AND artist = ? AND itunes_override IS NOT ?
+  `);
   db.exec('BEGIN');
   try {
-    for (const s of songs) insert.run(s.title.trim(), s.artist.trim());
+    for (const s of songs) {
+      const title = s.title.trim();
+      const artist = s.artist.trim();
+      const override = s.itunesId ? Number(s.itunesId) : null;
+      insert.run(title, artist);
+      setOverride.run(override, title, artist, override);
+    }
     db.exec('COMMIT');
   } catch (err) {
     db.exec('ROLLBACK');

@@ -2,6 +2,8 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const express = require('express');
 const db = require('./db');
+const { artworkAt } = require('./itunes');
+const { enrichPendingSongs } = require('./enrich');
 
 const PORT = process.env.PORT || 3000;
 const K_FACTOR = 32; // how much one vote can move a rating
@@ -17,7 +19,10 @@ const stmt = {
     LIMIT 1
   `),
   pickOpponent: db.prepare('SELECT id FROM songs WHERE id != ? ORDER BY RANDOM() LIMIT 1'),
-  songById: db.prepare('SELECT id, title, artist FROM songs WHERE id = ?'),
+  songById: db.prepare(`
+    SELECT id, title, artist, album, artwork_url, preview_url, apple_music_url
+    FROM songs WHERE id = ?
+  `),
   ratingById: db.prepare('SELECT rating FROM songs WHERE id = ?'),
   insertMatchup: db.prepare('INSERT INTO matchups (id, song_a, song_b) VALUES (?, ?, ?)'),
   matchupById: db.prepare('SELECT * FROM matchups WHERE id = ?'),
@@ -28,7 +33,7 @@ const stmt = {
   applyWin: db.prepare('UPDATE songs SET rating = ?, wins = wins + 1 WHERE id = ?'),
   applyLoss: db.prepare('UPDATE songs SET rating = ?, losses = losses + 1 WHERE id = ?'),
   leaderboard: db.prepare(`
-    SELECT id, title, artist, rating, wins, losses
+    SELECT id, title, artist, artwork_url, rating, wins, losses
     FROM songs
     ORDER BY rating DESC, wins DESC, title ASC
   `),
@@ -44,6 +49,19 @@ function eloUpdate(winnerRating, loserRating) {
   return { winner: winnerRating + delta, loser: loserRating - delta };
 }
 
+// Shape a song row for the matchup screen.
+function publicSong(row) {
+  return {
+    id: row.id,
+    title: row.title,
+    artist: row.artist,
+    album: row.album,
+    artworkUrl: artworkAt(row.artwork_url, 600),
+    previewUrl: row.preview_url,
+    appleMusicUrl: row.apple_music_url,
+  };
+}
+
 // GET /api/matchup -> two songs plus a one-time matchup id to vote with.
 app.get('/api/matchup', (req, res) => {
   const first = stmt.pickLeastPlayed.get();
@@ -55,7 +73,7 @@ app.get('/api/matchup', (req, res) => {
   const id = crypto.randomUUID();
   stmt.insertMatchup.run(id, a, b);
 
-  res.json({ matchupId: id, songs: [stmt.songById.get(a), stmt.songById.get(b)] });
+  res.json({ matchupId: id, songs: [a, b].map((id) => publicSong(stmt.songById.get(id))) });
 });
 
 // POST /api/vote { matchupId, winnerId } -> records the vote and updates ratings.
@@ -101,9 +119,10 @@ app.post('/api/vote', (req, res) => {
 
 // GET /api/rankings -> every song, best first.
 app.get('/api/rankings', (req, res) => {
-  const songs = stmt.leaderboard.all().map((s, i) => ({
+  const songs = stmt.leaderboard.all().map(({ artwork_url, ...s }, i) => ({
     rank: i + 1,
     ...s,
+    artworkUrl: artworkAt(artwork_url, 100),
     rating: Math.round(s.rating),
   }));
   res.json({ totalVotes: stmt.totalVotes.get().n, songs });
@@ -114,4 +133,6 @@ setInterval(() => stmt.purgeStale.run(), 60 * 60 * 1000).unref();
 
 app.listen(PORT, () => {
   console.log(`Song 1v1 running at http://localhost:${PORT}`);
+  // Fetch album art and previews for any songs that don't have them yet.
+  enrichPendingSongs().catch((err) => console.error('iTunes lookups stopped:', err));
 });

@@ -11,6 +11,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -79,29 +80,105 @@ kbd {
 .card {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 220px;
-  padding: 1.5rem;
   background: var(--panel);
   border: 2px solid var(--border);
   border-radius: 16px;
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-  transition: transform 0.12s, border-color 0.12s, background 0.12s, opacity 0.2s;
+  overflow: hidden;
+  transition: transform 0.12s, border-color 0.12s, opacity 0.2s;
 }
-.card:hover:not(:disabled) {
-  background: var(--panel-hover);
+.card.ready:hover {
   border-color: var(--accent);
   transform: translateY(-3px);
 }
-.card:disabled { cursor: default; }
 .card.winner { border-color: var(--win); }
 .card.loser { opacity: 0.45; }
 
-.card .title { font-size: 1.5rem; font-weight: 700; }
-.card .artist { color: var(--muted); font-size: 1.05rem; }
+/* Album art, square, with a play button in the corner. */
+.art {
+  position: relative;
+  aspect-ratio: 1;
+  background: linear-gradient(135deg, var(--ph-a, #2b2f3d), var(--ph-b, #1a1d26));
+  cursor: pointer;
+}
+.card:not(.ready) .art { cursor: default; }
+.art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.art-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 5rem;
+  color: rgba(255, 255, 255, 0.25);
+}
+.play {
+  position: absolute;
+  right: 0.9rem;
+  bottom: 0.9rem;
+  width: 3.25rem;
+  height: 3.25rem;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  transition: transform 0.12s;
+}
+.play:hover { transform: scale(1.08); }
+.play svg { width: 1.5rem; height: 1.5rem; fill: currentColor; }
+.play .icon-pause, .play.playing .icon-play { display: none; }
+.play.playing .icon-pause { display: block; }
+.progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.progress.active { opacity: 1; }
+.progress span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+}
+
+.pick {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 1rem 1.25rem 0.5rem;
+  background: none;
+  border: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  text-align: center;
+}
+.pick:disabled { cursor: default; }
+.pick .title { font-size: 1.35rem; font-weight: 700; }
+.pick .artist { color: var(--muted); font-size: 1rem; }
+
+.apple {
+  display: block;
+  padding: 0 1rem 1rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-decoration: none;
+}
+.apple:hover { color: var(--text); text-decoration: underline; }
+.card:has(.apple[hidden]) .pick { padding-bottom: 1.25rem; }
 
 .link-btn {
   margin-top: 1.5rem;
@@ -128,6 +205,15 @@ th, td {
 }
 th { color: var(--muted); font-weight: 600; font-size: 0.85rem; text-transform: uppercase; }
 td .artist { display: block; color: var(--muted); font-size: 0.9rem; }
+.song-cell { display: flex; align-items: center; gap: 0.75rem; }
+.thumb {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: linear-gradient(135deg, var(--ph-a, #2b2f3d), var(--ph-b, #1a1d26));
+}
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 tbody tr:nth-child(1) td:first-child { color: #ffd166; font-weight: 800; }
 tbody tr:nth-child(2) td:first-child { color: #c0c7d6; font-weight: 800; }
@@ -135,7 +221,14 @@ tbody tr:nth-child(3) td:first-child { color: #d4955a; font-weight: 800; }
 
 @media (max-width: 640px) {
   .arena { grid-template-columns: 1fr; }
-  .card { min-height: 140px; }
-  .hint kbd { display: none; }
+  .vs { display: none; }
+  .card { flex-direction: row; align-items: center; }
+  .art { width: 110px; flex: none; }
+  .art-placeholder { font-size: 2.5rem; }
+  .play { right: 0.4rem; bottom: 0.4rem; width: 2.4rem; height: 2.4rem; }
+  .play svg { width: 1.1rem; height: 1.1rem; }
+  .pick { flex: 1; text-align: left; padding: 1rem; }
+  .apple { display: none; }
+  .hint { display: none; }
   th:nth-child(4), td:nth-child(4), th:nth-child(5), td:nth-child(5) { display: none; }
 }

@@ -18,18 +18,42 @@
   <main>
     <section id="vote-view" class="view">
       <h1>Which song is better?</h1>
-      <p class="hint">Click a song, or use <kbd>←</kbd> / <kbd>→</kbd>. Press <kbd>S</kbd> to skip.</p>
+      <p class="hint">Click a song or use <kbd>←</kbd> / <kbd>→</kbd> to vote. <kbd>1</kbd> / <kbd>2</kbd> play previews, <kbd>S</kbd> skips.</p>
 
       <div class="arena">
-        <button class="card" data-side="0" disabled>
-          <span class="title">…</span>
-          <span class="artist"></span>
-        </button>
+        <div class="card" data-side="0">
+          <div class="art">
+            <img alt="" hidden />
+            <div class="art-placeholder" aria-hidden="true">♪</div>
+            <button class="play" type="button" aria-label="Play preview" hidden>
+              <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+              <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z" /></svg>
+            </button>
+            <div class="progress"><span></span></div>
+          </div>
+          <button class="pick" type="button" disabled>
+            <span class="title">…</span>
+            <span class="artist"></span>
+          </button>
+          <a class="apple" target="_blank" rel="noopener" hidden>Listen on Apple Music ↗</a>
+        </div>
         <div class="vs">VS</div>
-        <button class="card" data-side="1" disabled>
-          <span class="title">…</span>
-          <span class="artist"></span>
-        </button>
+        <div class="card" data-side="1">
+          <div class="art">
+            <img alt="" hidden />
+            <div class="art-placeholder" aria-hidden="true">♪</div>
+            <button class="play" type="button" aria-label="Play preview" hidden>
+              <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+              <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z" /></svg>
+            </button>
+            <div class="progress"><span></span></div>
+          </div>
+          <button class="pick" type="button" disabled>
+            <span class="title">…</span>
+            <span class="artist"></span>
+          </button>
+          <a class="apple" target="_blank" rel="noopener" hidden>Listen on Apple Music ↗</a>
+        </div>
       </div>
 
       <button id="skip" class="link-btn">Skip this matchup</button>
