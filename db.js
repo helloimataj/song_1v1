@@ -41,10 +41,36 @@ db.exec(`
     loser_id   INTEGER NOT NULL REFERENCES songs(id),
     created_at TEXT    NOT NULL DEFAULT (datetime('now'))
   );
+
+  -- Albums used in album battles (from iTunes).
+  CREATE TABLE IF NOT EXISTS albums (
+    collection_id   INTEGER PRIMARY KEY,
+    name            TEXT NOT NULL,
+    artist          TEXT NOT NULL,
+    artwork_url     TEXT,
+    release_year    INTEGER,
+    apple_music_url TEXT
+  );
+
+  -- An album battle: the songs of album A against the songs of album B.
+  -- Each round is a row in matchups with battle_id set.
+  CREATE TABLE IF NOT EXISTS battles (
+    id         TEXT PRIMARY KEY,
+    album_a    INTEGER NOT NULL REFERENCES albums(collection_id),
+    album_b    INTEGER NOT NULL REFERENCES albums(collection_id),
+    created_at TEXT    NOT NULL DEFAULT (datetime('now'))
+  );
 `);
 
 // Columns added after the first release. ALTER TABLE keeps existing databases (and votes).
-const MIGRATIONS = {
+function addMissingColumns(table, columns) {
+  const existing = new Set(db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name));
+  for (const [col, type] of Object.entries(columns)) {
+    if (!existing.has(col)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${type}`);
+  }
+}
+
+addMissingColumns('songs', {
   album: 'TEXT',
   artwork_url: 'TEXT',
   preview_url: 'TEXT',
@@ -54,11 +80,18 @@ const MIGRATIONS = {
   // NULL = not looked up yet, 'found', 'not_found', or 'error' (retried on next start)
   lookup_status: 'TEXT',
   looked_up_at: 'TEXT',
-};
-const existing = new Set(db.prepare('PRAGMA table_info(songs)').all().map((c) => c.name));
-for (const [col, type] of Object.entries(MIGRATIONS)) {
-  if (!existing.has(col)) db.exec(`ALTER TABLE songs ADD COLUMN ${col} ${type}`);
-}
+});
+
+addMissingColumns('matchups', {
+  battle_id: 'TEXT REFERENCES battles(id)', // set for album-battle rounds
+  round: 'INTEGER', // 1-based round number within the battle
+});
+
+db.exec(`
+  CREATE INDEX IF NOT EXISTS songs_itunes_track ON songs(itunes_track_id);
+  CREATE INDEX IF NOT EXISTS matchups_battle ON matchups(battle_id, round);
+  CREATE INDEX IF NOT EXISTS votes_matchup ON votes(matchup_id);
+`);
 
 // Insert any songs from songs.json that aren't in the database yet.
 // Safe to run on every start: existing songs keep their ratings.

@@ -4,6 +4,7 @@ const express = require('express');
 const db = require('./db');
 const { artworkAt } = require('./itunes');
 const { enrichPendingSongs } = require('./enrich');
+const battles = require('./battles');
 
 const PORT = process.env.PORT || 3000;
 const K_FACTOR = 32; // how much one vote can move a rating
@@ -11,6 +12,7 @@ const K_FACTOR = 32; // how much one vote can move a rating
 const app = express();
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
+app.use('/api', battles.router);
 
 const stmt = {
   pickLeastPlayed: db.prepare(`
@@ -39,7 +41,8 @@ const stmt = {
   `),
   totalVotes: db.prepare('SELECT COUNT(*) AS n FROM votes'),
   purgeStale: db.prepare(
-    "DELETE FROM matchups WHERE voted_at IS NULL AND created_at < datetime('now', '-1 day')"
+    `DELETE FROM matchups
+     WHERE voted_at IS NULL AND battle_id IS NULL AND created_at < datetime('now', '-1 day')`
   ),
 };
 
@@ -128,7 +131,15 @@ app.get('/api/rankings', (req, res) => {
   res.json({ totalVotes: stmt.totalVotes.get().n, songs });
 });
 
-// Clear out matchups that were shown but never voted on.
+// Malformed JSON and other unexpected errors: answer with JSON, not an HTML stack trace.
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = err.status || err.statusCode || 500;
+  if (status >= 500) console.error(err);
+  res.status(status).json({ error: status >= 500 ? 'Something went wrong.' : 'Bad request.' });
+});
+
+// Clear out random matchups that were shown but never voted on (battle rounds are kept).
 setInterval(() => stmt.purgeStale.run(), 60 * 60 * 1000).unref();
 
 app.listen(PORT, () => {

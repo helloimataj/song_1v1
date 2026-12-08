@@ -22,6 +22,15 @@ Then open http://localhost:3000.
 - **Songs:** listed in `songs.json`. New entries are added to the database on the next start, and existing songs keep their ratings.
 - **Album art and previews:** on startup, the server looks up every new song on the free [iTunes Search API](https://performance-partners.apple.com/search-api) (no key needed) and saves the album cover, a 30-second preview clip and an Apple Music link. Apple allows about 20 requests a minute, so the server does one lookup every ~3 seconds in the background. Songs show a colored placeholder until their lookup is done.
 
+### Album battles
+
+On the **Album battle** page, search for two albums (via iTunes) and start a battle:
+
+- Songs face off in track order: track 1 against track 1, track 2 against track 2, and so on.
+- If one album is longer, each of its extra songs faces a random song from the shorter album. No song is repeated until every song on the shorter album has been used.
+- The album that wins more rounds wins. You can skip rounds and come back to them, and each battle has its own link (`#/battle/<id>`), so it can be resumed or shared.
+- Every round is a normal vote, so battle results also count toward the global song rankings. Songs from battled albums are added to the song pool (an existing song keeps its rating).
+
 ### Fixing a wrong match
 
 The server picks the closest iTunes result by title and artist and skips live versions, remixes and karaoke tracks. If it still picks the wrong version, or finds nothing, pin the exact track in `songs.json`:
@@ -41,9 +50,10 @@ The server logs any song it couldn't match on startup.
 | `server.js` | Express server and API |
 | `itunes.js` | iTunes Search API client and matching |
 | `enrich.js` | Background job that adds art and previews to songs |
+| `battles.js` | Album search and album battle API |
 | `db.js` | SQLite schema and seeding from `songs.json` |
 | `songs.json` | Song list |
-| `public/` | Frontend (plain HTML, CSS and JS) |
+| `public/` | Frontend: plain HTML, CSS and JavaScript modules in `public/js/` (no build step) |
 | `data/songs.db` | Database, created on first run (git-ignored) |
 
 ## API
@@ -53,6 +63,11 @@ The server logs any song it couldn't match on startup.
 | `GET` | `/api/matchup` | — | `{ matchupId, songs: [a, b] }` |
 | `POST` | `/api/vote` | `{ matchupId, winnerId }` | New ratings for both songs |
 | `GET` | `/api/rankings` | — | `{ totalVotes, songs: [...] }`, best first |
+| `GET` | `/api/albums/search?q=` | — | `{ albums: [...] }` from iTunes |
+| `POST` | `/api/battles` | `{ albumA, albumB }` (iTunes collection IDs) | The new battle: albums, rounds, score |
+| `GET` | `/api/battles/:id` | — | A battle's albums, rounds (with winners so far) and score |
+
+Battle rounds are voted on with the same `POST /api/vote`, using each round's `matchupId`.
 
 ## Configuration
 

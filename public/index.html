@@ -11,6 +11,7 @@
     <a class="logo" href="#/">Song <span>1v1</span></a>
     <nav>
       <a href="#/" data-view="vote">Vote</a>
+      <a href="#/battle" data-view="battle">Album battle</a>
       <a href="#/rankings" data-view="rankings">Rankings</a>
     </nav>
   </header>
@@ -19,45 +20,42 @@
     <section id="vote-view" class="view">
       <h1>Which song is better?</h1>
       <p class="hint">Click a song or use <kbd>←</kbd> / <kbd>→</kbd> to vote. <kbd>1</kbd> / <kbd>2</kbd> play previews, <kbd>S</kbd> skips.</p>
+      <div id="vote-arena"></div>
+      <button id="vote-skip" class="link-btn">Skip this matchup</button>
+      <p id="vote-status" class="status" aria-live="polite"></p>
+    </section>
 
-      <div class="arena">
-        <div class="card" data-side="0">
-          <div class="art">
-            <img alt="" hidden />
-            <div class="art-placeholder" aria-hidden="true">♪</div>
-            <button class="play" type="button" aria-label="Play preview" hidden>
-              <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
-              <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z" /></svg>
-            </button>
-            <div class="progress"><span></span></div>
-          </div>
-          <button class="pick" type="button" disabled>
-            <span class="title">…</span>
-            <span class="artist"></span>
-          </button>
-          <a class="apple" target="_blank" rel="noopener" hidden>Listen on Apple Music ↗</a>
+    <section id="battle-view" class="view" hidden>
+      <div id="battle-setup">
+        <h1>Album battle</h1>
+        <p class="hint">Pick two albums. Their songs face off track by track, and the album that wins more rounds wins.</p>
+        <div class="pickers">
+          <div class="picker" data-slot="0"></div>
+          <div class="vs">VS</div>
+          <div class="picker" data-slot="1"></div>
         </div>
-        <div class="vs">VS</div>
-        <div class="card" data-side="1">
-          <div class="art">
-            <img alt="" hidden />
-            <div class="art-placeholder" aria-hidden="true">♪</div>
-            <button class="play" type="button" aria-label="Play preview" hidden>
-              <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
-              <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z" /></svg>
-            </button>
-            <div class="progress"><span></span></div>
-          </div>
-          <button class="pick" type="button" disabled>
-            <span class="title">…</span>
-            <span class="artist"></span>
-          </button>
-          <a class="apple" target="_blank" rel="noopener" hidden>Listen on Apple Music ↗</a>
-        </div>
+        <button id="battle-start" class="primary" disabled>Start battle</button>
+        <p id="battle-setup-status" class="status" aria-live="polite"></p>
       </div>
 
-      <button id="skip" class="link-btn">Skip this matchup</button>
-      <p id="status" aria-live="polite"></p>
+      <div id="battle-play" hidden>
+        <div id="battle-scoreboard" class="scoreboard"></div>
+        <p id="battle-round" class="hint"></p>
+        <div id="battle-arena"></div>
+        <button id="battle-skip" class="link-btn">Skip this round</button>
+        <p id="battle-status" class="status" aria-live="polite"></p>
+      </div>
+
+      <div id="battle-results" hidden>
+        <div id="battle-summary"></div>
+        <div class="result-actions">
+          <button id="battle-resume" class="secondary" hidden></button>
+          <button id="battle-rematch" class="secondary">Rematch</button>
+          <button id="battle-new" class="primary">New battle</button>
+        </div>
+        <h3>Round by round</h3>
+        <ol id="battle-round-list" class="round-list"></ol>
+      </div>
     </section>
 
     <section id="rankings-view" class="view" hidden>
@@ -79,6 +77,6 @@
     </section>
   </main>
 
-  <script src="app.js"></script>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>
