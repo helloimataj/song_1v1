@@ -24,7 +24,11 @@ Then open http://localhost:3000.
 
 ### Album battles
 
-On the **Album battle** page, search for two albums (via iTunes) and start a battle:
+On the **Album battle** page, search for two albums (via iTunes) and start a battle.
+
+iTunes' own album search misses some albums, so the search combines album results with the albums of matching songs, and adds an artist's own albums when you search their name. Results are ranked by how closely they match and how popular they are, and explicit originals are preferred over clean versions. iTunes doesn't correct spelling, so use the album's own spelling (e.g. "Melt My Eyez"), or search the artist's name.
+
+How a battle works:
 
 - Songs face off in track order: track 1 against track 1, track 2 against track 2, and so on.
 - If one album is longer, each of its extra songs faces a random song from the shorter album. No song is repeated until every song on the shorter album has been used.
